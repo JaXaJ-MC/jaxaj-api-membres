@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
 
@@ -39,7 +40,13 @@ final class PaiementMoisController extends AbstractController
             return $this->json(['detail' => 'Aucune adhésion en cours ce mois-là : créer d\'abord une adhésion.'], 422);
         }
         $adhesion = $em->find(Adhesion::class, Uuid::fromString($ligne['adhesion']));
-        $this->denyAccessUnlessGranted(DroitsMembres::ENCAISSER, $adhesion);
+        if ($adhesion->getExemption()) {
+            return $this->json(['detail' => sprintf('Cette adhésion à « %s » est exemptée de cotisation (%s) : il n\'y a rien à encaisser.',
+                $adhesion->getAssociation()->getNom(), $adhesion->getExemption())], 422);
+        }
+        if (!$this->isGranted(DroitsMembres::ENCAISSER, $adhesion)) {
+            throw new AccessDeniedHttpException($this->refus($adhesion));
+        }
 
         $em->wrapInTransaction(function () use ($em, $adhesion, $mois, $moyen, $id) {
             $base = $em->getConnection();
@@ -54,7 +61,9 @@ final class PaiementMoisController extends AbstractController
             if ($cotisation) {
                 // Elle peut dépendre d'une autre adhésion (donc d'une autre association) : c'est elle qui encaisse.
                 $adhesion = $em->find(Adhesion::class, Uuid::fromString($base->fetchOne('select adhesion_id from adhesion.cotisation where id = :c', ['c' => $cotisation])));
-                $this->denyAccessUnlessGranted(DroitsMembres::ENCAISSER, $adhesion);
+                if (!$this->isGranted(DroitsMembres::ENCAISSER, $adhesion)) {
+                    throw new AccessDeniedHttpException($this->refus($adhesion));
+                }
             }
             if (!$cotisation) {
                 $c = new Cotisation();
@@ -77,5 +86,12 @@ final class PaiementMoisController extends AbstractController
         });
 
         return $this->json($etat->liste($mois, $id)[0], 201);
+    }
+
+    /** Pourquoi l'encaissement est refusé, dit en clair (l'erreur de sécurité par défaut ne dit rien). */
+    private function refus(Adhesion $adhesion): string
+    {
+        return sprintf('Vous ne pouvez pas encaisser pour « %s » : il faut le droit « trésorerie » dans cette association (ou « accueil » pour le public).',
+            $adhesion->getAssociation()->getNom());
     }
 }

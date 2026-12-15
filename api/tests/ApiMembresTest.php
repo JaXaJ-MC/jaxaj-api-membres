@@ -1040,6 +1040,58 @@ class ApiMembresTest extends WebTestCase
         self::assertSame(0, $reglees());
     }
 
+    /**
+     * Quelqu'un d'exempté dans une association mais qui cotise dans une autre (mandats, statuts) : chaque gestion voit ce qui se
+     * passe chez elle, et un refus d'encaisser dit pourquoi.
+     */
+    public function testExemptionVueParChaqueAssociation(): void
+    {
+        $admin = $this->jeton(['membres:admin']);
+        $bearn = $this->association('JaXaJ MC Béarn');
+        $euskadi = $this->association('JaXaJ MC Euskadi');
+        $ce = new \DateTimeImmutable('first day of this month');
+        $debut = $ce->modify('-2 months')->format('Y-m-d');
+        $greg = $this->envoyer('POST', '/api/personnes', ['nom' => 'Mandats', 'prenom' => 'Greg'], $admin)['id'];
+        $this->envoyer('POST', '/api/adhesions', ['membre' => '/api/personnes/'.$greg, 'association' => '/api/organisations/'.$bearn,
+            'categorie' => '/api/categories/full_patch', 'debut' => $debut, 'exemption' => 'Président (statuts)'], $admin);
+        self::assertResponseStatusCodeSame(201);
+        $this->envoyer('POST', '/api/adhesions', ['membre' => '/api/personnes/'.$greg, 'association' => '/api/organisations/'.$euskadi,
+            'categorie' => '/api/categories/full_patch', 'debut' => $debut], $admin);
+        self::assertResponseStatusCodeSame(201);
+        $ligne = fn (array $jeton) => array_values(array_filter($this->lire('/api/liste?mois='.$ce->format('Y-m'), $jeton)['personnes'], fn ($p) => $p['id'] === $greg))[0] ?? null;
+
+        $tresoBearn = $this->jeton(['membres:tresorerie:'.$bearn]);
+        $tresoEuskadi = $this->jeton(['membres:tresorerie:'.$euskadi]);
+        // Au Béarn il est exempté : rien à payer, et la liste le dit au lieu d'afficher ce qu'il doit à Euskadi.
+        $b = $ligne($tresoBearn);
+        self::assertSame(['exempte', $bearn, 'Président (statuts)'], [$b['mois']['statut'], $b['association'], $b['exemption']]);
+        self::assertNull($b['mois']['reste']);
+        // À Euskadi il cotise : à payer 60 €. L'administration voit d'abord ce qui reste à payer, où que ce soit.
+        $e = $ligne($tresoEuskadi);
+        self::assertSame(['a_payer', $euskadi, '60.00'], [$e['mois']['statut'], $e['association'], $e['mois']['reste']]);
+        self::assertSame(['a_payer', $euskadi], [$ligne($admin)['mois']['statut'], $ligne($admin)['association']]);
+
+        // Le bureau du Béarn ne peut pas l'encaisser, et le message dit pourquoi (au lieu d'un refus générique).
+        $this->envoyer('POST', '/api/personnes/'.$greg.'/paiement-mois', ['mois' => $ce->format('Y-m'), 'moyen' => 'especes'], $tresoBearn);
+        self::assertResponseStatusCodeSame(422);
+        $detail = json_decode($this->client->getResponse()->getContent(), true)['detail'];
+        self::assertStringContainsString('exemptée de cotisation (Président (statuts))', $detail);
+        self::assertStringContainsString('Béarn', $detail);
+
+        // Quelqu'un qui n'a pas le droit d'encaisser (inscription seulement) lit une raison claire.
+        $hele = $this->envoyer('POST', '/api/personnes', ['nom' => 'Mandats', 'prenom' => 'Hélène'], $admin)['id'];
+        $this->envoyer('POST', '/api/adhesions', ['membre' => '/api/personnes/'.$hele, 'association' => '/api/organisations/'.$bearn,
+            'categorie' => '/api/categories/full_patch', 'debut' => $debut], $admin);
+        $this->envoyer('POST', '/api/personnes/'.$hele.'/paiement-mois', ['mois' => $ce->format('Y-m'), 'moyen' => 'especes'], $this->jeton(['membres:inscription:'.$bearn]));
+        self::assertResponseStatusCodeSame(403);
+        $detail = json_decode($this->client->getResponse()->getContent(), true)['detail'] ?? '';
+        self::assertStringContainsString('trésorerie', $detail);
+        self::assertStringContainsString('JaXaJ MC Béarn', $detail);
+        // Et la trésorerie du Béarn l'encaisse sans problème.
+        $this->envoyer('POST', '/api/personnes/'.$hele.'/paiement-mois', ['mois' => $ce->format('Y-m'), 'moyen' => 'especes'], $tresoBearn);
+        self::assertResponseStatusCodeSame(201);
+    }
+
     /** Un club ou une association venu(e) : trace de sa venue sans cotisation ; l'accueil peut l'enregistrer. */
     public function testClubInvite(): void
     {

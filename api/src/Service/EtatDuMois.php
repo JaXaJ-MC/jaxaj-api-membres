@@ -20,6 +20,7 @@ final class EtatDuMois
     public const A_PAYER = 'a_payer';
     public const PARTIEL = 'partiel';
     public const PAYE = 'paye';
+    public const EXEMPTE = 'exempte';
     public const GRATUIT = 'gratuit';
     public const SANS_TARIF = 'sans_tarif';
 
@@ -34,11 +35,14 @@ final class EtatDuMois
         $sql = <<<'SQL'
             with m as (select cast(:debut as date) as d, cast(:fin as date) as f),
             adh as (
-              select distinct on (a.membre_id) a.membre_id, a.id, a.association_id, a.categorie, k.volet
+              select distinct on (a.membre_id) a.membre_id, a.id, a.association_id, a.categorie, k.volet, a.exemption
               from adhesion.adhesion a
               join adhesion.categorie k on k.code = a.categorie
               cross join m
-              where a.periode && daterange(m.d, m.f) 
+              where a.periode && daterange(m.d, m.f)
+                -- Une gestion d'association ne voit que ce qui se passe dans la sienne : une personne exemptée chez elle l'est pour elle,
+                -- même si elle cotise ailleurs (qui n'est ni à elle de relever, ni à elle d'encaisser).
+                and (cast(:toutes as boolean) or a.association_id = any (cast(:assos as uuid[])))
               order by a.membre_id, k.membre_club desc, a.exemption is null desc, lower(a.periode) desc
             ),
             derniere as (
@@ -46,7 +50,7 @@ final class EtatDuMois
               from adhesion.cotisation_etat where a_jour group by membre_id
             )
             select p.id, p.nom, p.prenom, p.surnom, p.type, p.statut, p.disparu_le, p.sous_type, p.depend_de,
-                   adh.id as adhesion, adh.association_id as association, adh.categorie,
+                   adh.id as adhesion, adh.association_id as association, adh.categorie, adh.exemption,
                    ce.montant, ce.regle, ce.gratuite, ce.a_jour, t.montant as tarif, tg.gratuit as tarif_gratuit,
                    derniere.fin as derniere_cotisation, ro.roles, ad.adhesions, fp.premier as premier_full_patch, gr.groupes,
                    completude.manquants, completude.total
@@ -94,8 +98,10 @@ final class EtatDuMois
             order by p.recherche
             SQL;
         $sql = strtr($sql, ['{completude}' => Completude::LATERALE, '{visible}' => $visible]);
+        $perimetre = $this->visibilite->perimetre();   // null : voit tout le monde ; sinon les associations de sa gestion
         $lignes = $this->base->fetchAllAssociative($sql,
-            ['debut' => $debut->format('Y-m-d'), 'fin' => $debut->modify('+1 month')->format('Y-m-d'), 'personne' => $personne] + $parametres,
+            ['debut' => $debut->format('Y-m-d'), 'fin' => $debut->modify('+1 month')->format('Y-m-d'), 'personne' => $personne,
+             'toutes' => null === $perimetre ? 'true' : 'false', 'assos' => '{'.implode(',', $perimetre ?? []).'}'] + $parametres,
         );
 
         return array_map(fn (array $l) => [
@@ -112,6 +118,7 @@ final class EtatDuMois
             'adhesion' => $l['adhesion'],
             'association' => $l['association'],
             'categorie' => $l['categorie'],
+            'exemption' => $l['exemption'],  // motif d'exemption de l'adhésion du mois, s'il y en a un
             'mois' => $this->statut($l),
             'derniere_cotisation' => $l['derniere_cotisation'],
             'roles' => $l['roles'] ? json_decode($l['roles'], true) : [],  // rôles en cours aujourd'hui
@@ -125,6 +132,8 @@ final class EtatDuMois
     {
         $statut = match (true) {
             null === $l['adhesion'] => self::AUCUNE_ADHESION,
+            // Adhésion exemptée (statuts, mandat…) : rien à payer, même sans cotisation créée.
+            null !== ($l['exemption'] ?? null) => self::EXEMPTE,
             null !== $l['montant'] && $l['gratuite'] => self::GRATUIT,
             null !== $l['montant'] && $l['a_jour'] => self::PAYE,
             null !== $l['montant'] && (float) $l['regle'] > 0 => self::PARTIEL,
@@ -133,6 +142,9 @@ final class EtatDuMois
             null !== $l['montant'] || null !== $l['tarif'] => self::A_PAYER,
             default => self::SANS_TARIF,
         };
+        if (self::EXEMPTE === $statut) {
+            return ['statut' => $statut, 'du' => null, 'regle' => null, 'reste' => null];
+        }
         $du = $l['montant'] ?? $l['tarif'];
 
         return [
