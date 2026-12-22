@@ -9,7 +9,7 @@ Première brique de l'outil de gestion du club JaXaJ MC. Elle sert d'annuaire, d
 - Sécurité par ligne si un chapitre ne doit voir que ses membres, notifications (`LISTEN/NOTIFY`) pour prévenir les autres applis d'un changement, UUID, JSONB.
 - L'API de 2021 visait déjà PostgreSQL, et il est installé sur la Dédibox.
 
-Version : 13 au minimum (`gen_random_uuid` intégré). Le PostgreSQL 11 de la Dédibox n'est plus maintenu depuis 2023 et Debian 10 ne reçoit plus de versions récentes : il faudra soit mettre à jour Debian, soit faire tourner un PostgreSQL récent dans un conteneur. Le schéma est testé avec PostgreSQL 15.
+Version : 13 au minimum (`gen_random_uuid` intégré). La production tourne sur PostgreSQL 17 (Debian 13), la CI teste avec la 17 et le poste de développement avec la 15.
 
 ## Principes communs à toutes les applications
 
@@ -39,6 +39,9 @@ erDiagram
     COTISATION ||--o{ REGLEMENT : ""
     PAIEMENT ||--o{ REGLEMENT : ""
     ENTITE |o--o{ PAIEMENT : "payeur"
+    PERSONNE }o--o{ PERSONNE : "lien famille"
+    PERSONNE }o--o{ PERSONNE : "lien membre de (groupe, structure)"
+    ENTITE }o--o{ GROUPE : "appartenance datée"
 ```
 
 ### Schéma `annuaire`
@@ -55,7 +58,7 @@ erDiagram
 
 ### Schéma `adhesion`
 
-- `categorie` : celles du club (full patch, observateur, suiveur, support, association) et celles de l'événementiel (artiste, artiste adhérent, adhérent, public). Chacune a un volet et un mode de cotisation (périodique, ponctuelle, aucune). Détail dans `regles-metier.md`.
+- `categorie` : celles du club (full patch, observateur, suiveur, support, association, invité) et celles de l'événementiel (artiste, artiste adhérent, adhérent, public, invité événement). Chacune a un volet et un mode de cotisation (périodique, ponctuelle, aucune). Détail dans `regles-metier.md`.
 - `tarif` : montant par catégorie et périodicité (mensuelle, annuelle, ponctuelle), sur une période de validité, avec la décision qui l'a fixé. Sans association, le tarif vaut pour toutes ; sans type de fiche, pour tous les types ; le plus précis l'emporte. Un tarif à 0 € veut dire gratuit. Les tarifs de 2026 sont repris pour 2027 en attendant l'AG de janvier.
 - `adhesion` : tel membre, à telle association, dans telle catégorie du volet de l'association, sur telle période, éventuellement au titre d'un club ou d'une association, et éventuellement **exemptée** de cotisation (un motif). Passer de suiveur à full patch, c'est clore une adhésion et en ouvrir une autre.
 - `cotisation` : ce qui est dû pour une période (un mois, une année, un événement), au montant du tarif applicable, ou gratuite. Une cotisation produite par « Calculer les cotisations » est marquée `calculee` : un nouveau calcul la remplace.
@@ -66,6 +69,7 @@ erDiagram
 - `adhesion.droit_acces(membre, jour, associations)` : le membre a-t-il une cotisation réglée ou gratuite à cette date ? C'est la question posée à l'entrée d'un événement.
 - `adhesion.tarif_applicable(categorie, periodicite, jour, association, type)` : le tarif en vigueur, le plus précis.
 - `adhesion.cotisation_etat` : chaque cotisation avec ce qui est réglé et le solde.
+- `annuaire.fiche_credit` (personne, nom, prénom, surnom, fiche complète ou non, éléments manquants) et `annuaire.membre_credit` (personne, chapitre, catégorie : adhésion en cours de suiveur à full patch) : lues par l'application de la caisse pour les notes à crédit. Elles n'exposent ni coordonnées ni dates ; voir `regles-metier.md`.
 
 ## Reprise de l'ancienne base (Free, 2009-2020)
 
@@ -103,4 +107,4 @@ Le script `reprise/reprise_free.py` produit le SQL de reprise et un rapport, à 
 - JaXaJ Productions a-t-elle un lien statutaire avec la mère (membre, filiale) ? Pour l'instant, aucun n'est modélisé.
 - Montants 2026 à confirmer.
 - Les membres se connectent-ils un jour pour consulter leur propre fiche ? Aujourd'hui, seuls l'administration, le bureau et les bénévoles ont un compte (voir `droits.md`).
-- Un droit d'entrée aux événements, distinct de la cotisation, relèverait d'une application d'événements qui n'existe pas encore.
+- Un droit d'entrée aux événements distinct de la cotisation n'est pas modélisé : l'entrée se décide d'après `adhesion.droit_acces`. Les événements eux-mêmes sont dans `jaxaj-evenements`.

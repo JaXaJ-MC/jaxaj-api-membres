@@ -9,11 +9,13 @@ Les associations JaXaJ appartiennent à un volet (`annuaire.organisation.volet`)
 | Volet | Catégorie | Cotisation |
 |---|---|---|
 | club | full patch, observateur, suiveur, support | périodique : calculée d'après les tarifs |
-| club | association (membre de la mère) | aucune |
+| club | association (membre de la mère : les chapitres) | aucune |
+| club | club ou association invité(e) (`invite`) | aucune |
 | événementiel | artiste (venu se produire) | aucune |
 | événementiel | artiste adhérent (salle de répétition) | périodique |
 | événementiel | adhérent (aide l'association, accès aux événements) | périodique |
 | événementiel | public (adhésion ponctuelle) | ponctuelle : jamais calculée |
+| événementiel | club ou association invité(e) (`invite_evenement`) | aucune |
 
 Le public est toujours accueilli par JaXaJ Productions, même quand un chapitre organise : cela distingue le club de l'événementiel. Depuis le 1er janvier 2026, il n'y a plus de cotisation individuelle à la mère, seules les associations de chapitre y adhèrent.
 
@@ -148,6 +150,15 @@ Une fin de mandat se note par la date de fin ; la suppression d'un rôle est ré
 ## Historique corrigeable
 
 Les dates d'une adhésion ou d'un rôle (début, fin) et l'exemption d'une adhésion se corrigent après coup. La suppression d'une adhésion est réservée à l'administration et refusée si elle porte des cotisations. Les adhésions et rôles de la reprise Free ont des dates approximatives : c'est à corriger fiche par fiche.
+
+## Vues lues par la caisse
+
+L'application `jaxaj-caisse` décide qui peut consommer à crédit (notes) d'après deux vues de ce schéma, que son rôle PostgreSQL lit à la place des tables (qui contiennent des données personnelles) :
+
+- `annuaire.fiche_credit` : une ligne par personne active de type `personne`, avec nom, prénom, surnom, `complete` (booléen) et `manquants`. La complétude est **exactement** celle de `Completude::LATERALE` : le fragment SQL y est répété dans `sql/01_schema.sql` et dans la migration `2026-12-22-vues-caisse.sql`, et `VuesCaisseTest` échoue si l'un des trois diverge. Toute modification de la complétude se fait aux trois endroits.
+- `annuaire.membre_credit` : les adhésions en cours (aujourd'hui) de catégorie suiveur, observateur ou full patch, par personne et par chapitre : la règle par défaut du crédit.
+
+Les droits de lecture de ces vues pour le rôle `caisse` sont donnés par l'étape 50 de `infra-dedibox`.
 
 ## Migrations
 
