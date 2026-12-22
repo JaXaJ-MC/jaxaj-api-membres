@@ -1,10 +1,10 @@
-# Instructions du dépôt jaxaj-membres
+# Instructions du dépôt jaxaj-api-membres
 
 Complètent les instructions globales (français avec accents, un paragraphe sur une seule ligne). Le `README.md` décrit l'application pour un humain ; ce fichier dit ce qu'il faut savoir pour reprendre le travail. Le détail des règles est dans `docs/` (`modele.md`, `regles-metier.md`, `droits.md`) et celui de l'API dans `api/README.md` : les tenir à jour dans le même commit que le code.
 
 ## Rôle dans l'ensemble
 
-Annuaire, adhésions, cotisations et paiements du MC JaXaJ ; source de données des autres applications (`jaxaj-evenements` lit l'arbre et les couleurs des organisations, `jaxaj-caisse` lit deux vues). API Symfony seule ; l'écran est dans `../jaxaj-gestion` (section « Membres »). Les jetons JWT (RS256) sont émis par `../jaxaj-comptes`, que cette API vérifie avec sa clé publique sans l'appeler. Vue d'ensemble de tout l'outil : `../infra-dedibox/README.md`.
+Annuaire, adhésions, cotisations et paiements du MC JaXaJ ; source de données des autres applications (`jaxaj-api-evenements` lit l'arbre et les couleurs des organisations, `jaxaj-api-caisse` lit deux vues). API Symfony seule ; l'écran est dans `../jaxaj-web-gestion` (section « Membres »). Les jetons JWT (RS256) sont émis par `../jaxaj-api-comptes`, que cette API vérifie avec sa clé publique sans l'appeler. Vue d'ensemble de tout l'outil : `../jaxaj-infra/README.md`.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ Annuaire, adhésions, cotisations et paiements du MC JaXaJ ; source de données 
 ## Pièges
 
 - **Migrations rejouables** : la CI applique toutes les `sql/migrations/*.sql` sur une base déjà créée par `01_schema.sql` ; sans `if not exists` / `create or replace`, la vérification échoue et le déploiement ne part pas. Toute évolution va **dans les deux** : `01_schema.sql` (toujours complet) et une nouvelle migration `AAAA-MM-JJ-description.sql`.
-- **Vues de la caisse** (`annuaire.fiche_credit`, `annuaire.membre_credit`) : le fragment SQL de complétude y est répété à l'identique de `Completude::LATERALE`, dans `01_schema.sql` et dans `2026-12-22-vues-caisse.sql`. `VuesCaisseTest` compare les trois (espaces normalisés). Changer la complétude = changer les trois endroits. Si une vue change, déployer membres, puis relancer l'étape 50 de `infra-dedibox` (droits du rôle `caisse`), puis la caisse.
+- **Vues de la caisse** (`annuaire.fiche_credit`, `annuaire.membre_credit`) : le fragment SQL de complétude y est répété à l'identique de `Completude::LATERALE`, dans `01_schema.sql` et dans `2026-12-22-vues-caisse.sql`. `VuesCaisseTest` compare les trois (espaces normalisés). Changer la complétude = changer les trois endroits. Si une vue change, déployer membres, puis relancer l'étape 50 de `jaxaj-infra` (droits du rôle `caisse`), puis la caisse.
 - Tests : `.env.test.local` pointe sur la base **sans** suffixe `_test` (Doctrine l'ajoute). PHPUnit 12 : `#[DataProvider]`, pas `@dataProvider`. Dans un test, `now()` est constant dans la transaction.
 - Les droits sont dans le jeton : un changement ne joue qu'à son renouvellement (15 minutes) ou à la reconnexion.
 - Les tests de jeu d'essai de la reprise utilisent `like '%Reprise%'`.
@@ -44,8 +44,8 @@ Annuaire, adhésions, cotisations et paiements du MC JaXaJ ; source de données 
 
 ## Commandes
 
-- Base locale : `jaxaj_dev`, port 54329, rôle `test`. API : `cd api && APP_ENV=dev php -S 127.0.0.1:8001 -t public` avec `DATABASE_URL="postgresql://test@127.0.0.1:54329/jaxaj_dev?serverVersion=15&charset=utf8"` (comptes 8000, événements 8002, caisse 8003). L'interface (`../jaxaj-gestion`) demande Node 24 (`~/.nvm/versions/node/v24.22.3/bin` en tête du PATH) et relaie `/membres/api` vers 8001.
-- Compte de test local : `essai@jaxaj.local` (mot de passe : voir la mémoire de l’utilisateur et le CLAUDE.md privé de `infra-dedibox`, jamais dans un dépôt public) (droits comptes, membres et événements admin, caisse admin). Quand on ouvre une page localhost dans son navigateur, donner aussi le compte et le mot de passe.
+- Base locale : `jaxaj_dev`, port 54329, rôle `test`. API : `cd api && APP_ENV=dev php -S 127.0.0.1:8001 -t public` avec `DATABASE_URL="postgresql://test@127.0.0.1:54329/jaxaj_dev?serverVersion=15&charset=utf8"` (comptes 8000, événements 8002, caisse 8003). L'interface (`../jaxaj-web-gestion`) demande Node 24 (`~/.nvm/versions/node/v24.22.3/bin` en tête du PATH) et relaie `/membres/api` vers 8001.
+- Compte de test local : `essai@jaxaj.local` (mot de passe : voir la mémoire de l’utilisateur et le CLAUDE.md privé de `jaxaj-infra`, jamais dans un dépôt public) (droits comptes, membres et événements admin, caisse admin). Quand on ouvre une page localhost dans son navigateur, donner aussi le compte et le mot de passe.
 - Tests : `cd api && PGHOST=127.0.0.1 PGPORT=54329 PGUSER=test bin/preparer-tests && php bin/phpunit` (en CI : port 5432, utilisateur `postgres`). Dernier passage : 31 tests, 394 assertions.
 - Reprise Free : `reprise/reprise_free.py <export.sql> <dossier de sortie>`, sortie hors du dépôt (données personnelles).
 
@@ -55,7 +55,7 @@ Déploiement : poussée sur `main` → GitHub Actions (vérification, puis `jaxa
 
 ## Travail avec l'utilisateur
 
-**Demander avant de pousser** (il répond « pousse ») ; commits terminés par `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`, identité git `MaXo2` ; ordre de poussée habituel : membres → étape serveur éventuelle → caisse/événements → calendrier-annuel → gestion → infra. Dépôt **public** : aucun secret, aucune donnée personnelle (pas de vrais noms ni d'e-mails privés, y compris dans les tests et la documentation) ; les sources sont dans `/Users/ymi/Projects/jaxaj/sources/`, jamais versionnées.
+**Demander avant de pousser** (il répond « pousse ») ; commits terminés par `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`, identité git `MaXo2` ; ordre de poussée habituel : membres → étape serveur éventuelle → caisse/événements → jaxaj-calendrier → gestion → infra. Dépôt **public** : aucun secret, aucune donnée personnelle (pas de vrais noms ni d'e-mails privés, y compris dans les tests et la documentation) ; les sources sont dans `/Users/ymi/Projects/jaxaj/sources/`, jamais versionnées.
 
 ## État et suite
 

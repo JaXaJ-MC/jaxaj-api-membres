@@ -1,6 +1,6 @@
 # Droits d'accès
 
-Qui voit qui, avec quel détail, et qui peut écrire quoi. Les droits sont posés sur un compte de connexion (`jaxaj-comptes`) et arrivent dans le JWT sous la forme `application:role` ou `application:role:<association>`. Cette application lit ceux qui commencent par `membres:`. Sans association, le droit vaut pour toutes ; avec une association, pour celle-là seulement, et plusieurs associations s'ajoutent.
+Qui voit qui, avec quel détail, et qui peut écrire quoi. Les droits sont posés sur un compte de connexion (`jaxaj-api-comptes`) et arrivent dans le JWT sous la forme `application:role` ou `application:role:<association>`. Cette application lit ceux qui commencent par `membres:`. Sans association, le droit vaut pour toutes ; avec une association, pour celle-là seulement, et plusieurs associations s'ajoutent.
 
 Le contrôle se fait **côté serveur** (`Security/DroitsMembres`, `Security/Visibilite`, `Extension/FiltreVisibilite`). L'interface masque les boutons que l'utilisateur n'a pas le droit d'utiliser, mais elle ne fait jamais foi : changer l'adresse d'une page ou retirer un filtre ne donne aucun accès de plus.
 
@@ -61,4 +61,4 @@ Une personne n'a qu'un compte, et une fiche n'a qu'un compte. Fusionner deux fic
 
 ## Pour étendre
 
-Un nouveau rôle de l'application se déclare dans `Security/DroitsMembres` (constante et règle), dans `Security/Utilisateur::CAPACITES` s'il s'agit d'une capacité, et dans la liste proposée à la création d'un compte (`jaxaj-gestion`, composant `BlocCompte`). La visibilité des listes se règle dans `Security/Visibilite` et `Extension/FiltreVisibilite`, qui doivent rester d'accord : l'un décide pour une fiche, l'autre filtre les listes.
+Un nouveau rôle de l'application se déclare dans `Security/DroitsMembres` (constante et règle), dans `Security/Utilisateur::CAPACITES` s'il s'agit d'une capacité, et dans la liste proposée à la création d'un compte (`jaxaj-web-gestion`, composant `BlocCompte`). La visibilité des listes se règle dans `Security/Visibilite` et `Extension/FiltreVisibilite`, qui doivent rester d'accord : l'un décide pour une fiche, l'autre filtre les listes.

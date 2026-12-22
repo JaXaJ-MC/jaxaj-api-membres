@@ -137,7 +137,7 @@ Un lien (`annuaire.lien_famille`) dit qu'une personne est **de la famille d'un m
 - les fiches et organisations qui dépendaient de l'absorbée dépendent de la gardée, qui hérite du parent de l'absorbée si elle n'en avait pas ; les liens famille et les liens « membre de » passent à la fiche gardée, sans doublon ;
 - la correspondance de la reprise Free (`reprise.free_membre`, si elle existe) suit la fiche gardée.
 
-Refusée, sans rien modifier, si : deux adhésions à la même association se recouvrent avec des catégories différentes ; la fusion ferait une boucle dans « dépend de » ; deux cotisations se chevauchent sans couvrir la même période ; la fiche absorbée a un compte de connexion (l'interface rattache d'abord le compte à la fiche gardée, voir `jaxaj-comptes`). Une fusion est définitive.
+Refusée, sans rien modifier, si : deux adhésions à la même association se recouvrent avec des catégories différentes ; la fusion ferait une boucle dans « dépend de » ; deux cotisations se chevauchent sans couvrir la même période ; la fiche absorbée a un compte de connexion (l'interface rattache d'abord le compte à la fiche gardée, voir `jaxaj-api-comptes`). Une fusion est définitive.
 
 `GET /api/homonymes?nom=&prenom=` sert à avertir avant de créer une fiche : il donne le nombre de fiches de même nom, même hors du périmètre de l'utilisateur, et seulement celles qu'il voit.
 
@@ -153,12 +153,12 @@ Les dates d'une adhésion ou d'un rôle (début, fin) et l'exemption d'une adhé
 
 ## Vues lues par la caisse
 
-L'application `jaxaj-caisse` décide qui peut consommer à crédit (notes) d'après deux vues de ce schéma, que son rôle PostgreSQL lit à la place des tables (qui contiennent des données personnelles) :
+L'application `jaxaj-api-caisse` décide qui peut consommer à crédit (notes) d'après deux vues de ce schéma, que son rôle PostgreSQL lit à la place des tables (qui contiennent des données personnelles) :
 
 - `annuaire.fiche_credit` : une ligne par personne active de type `personne`, avec nom, prénom, surnom, `complete` (booléen) et `manquants`. La complétude est **exactement** celle de `Completude::LATERALE` : le fragment SQL y est répété dans `sql/01_schema.sql` et dans la migration `2026-12-22-vues-caisse.sql`, et `VuesCaisseTest` échoue si l'un des trois diverge. Toute modification de la complétude se fait aux trois endroits.
 - `annuaire.membre_credit` : les adhésions en cours (aujourd'hui) de catégorie suiveur, observateur ou full patch, par personne et par chapitre : la règle par défaut du crédit.
 
-Les droits de lecture de ces vues pour le rôle `caisse` sont donnés par l'étape 50 de `infra-dedibox`.
+Les droits de lecture de ces vues pour le rôle `caisse` sont donnés par l'étape 50 de `jaxaj-infra`.
 
 ## Migrations
 

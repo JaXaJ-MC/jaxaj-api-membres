@@ -107,4 +107,4 @@ Le script `reprise/reprise_free.py` produit le SQL de reprise et un rapport, à 
 - JaXaJ Productions a-t-elle un lien statutaire avec la mère (membre, filiale) ? Pour l'instant, aucun n'est modélisé.
 - Montants 2026 à confirmer.
 - Les membres se connectent-ils un jour pour consulter leur propre fiche ? Aujourd'hui, seuls l'administration, le bureau et les bénévoles ont un compte (voir `droits.md`).
-- Un droit d'entrée aux événements distinct de la cotisation n'est pas modélisé : l'entrée se décide d'après `adhesion.droit_acces`. Les événements eux-mêmes sont dans `jaxaj-evenements`.
+- Un droit d'entrée aux événements distinct de la cotisation n'est pas modélisé : l'entrée se décide d'après `adhesion.droit_acces`. Les événements eux-mêmes sont dans `jaxaj-api-evenements`.

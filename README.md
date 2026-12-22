@@ -46,7 +46,7 @@ erDiagram
 
 ## Utiliser
 
-L'interface est dans `jaxaj-gestion` (« Membres », adresse `/membres`). Les droits viennent du compte de connexion (application `jaxaj-comptes`), sous la forme `membres:<rôle>` ou `membres:<rôle>:<association>` ; sans association, le droit vaut pour toutes.
+L'interface est dans `jaxaj-web-gestion` (« Membres », adresse `/membres`). Les droits viennent du compte de connexion (application `jaxaj-api-comptes`), sous la forme `membres:<rôle>` ou `membres:<rôle>:<association>` ; sans association, le droit vaut pour toutes.
 
 | Droit | Pour qui | Ce qu'il permet |
 |---|---|---|
@@ -137,7 +137,7 @@ cd api && composer install
 APP_ENV=dev DATABASE_URL="postgresql://<rôle>@127.0.0.1:5432/jaxaj_dev?serverVersion=15&charset=utf8" php -S 127.0.0.1:8001 -t public
 ```
 
-L'interface de développement (`jaxaj-gestion`, `npx vite`) relaie `/membres/api` vers ce port. L'API vérifie les jetons de l'application des comptes avec sa clé publique (`JWT_PUBLIC_KEY`) ; sans elle, rien n'est autorisé. Documentation interactive : `/api/docs`.
+L'interface de développement (`jaxaj-web-gestion`, `npx vite`) relaie `/membres/api` vers ce port. L'API vérifie les jetons de l'application des comptes avec sa clé publique (`JWT_PUBLIC_KEY`) ; sans elle, rien n'est autorisé. Documentation interactive : `/api/docs`.
 
 Tests :
 
@@ -147,7 +147,7 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres bin/preparer-tests   # clés de tes
 php bin/phpunit
 ```
 
-Déploiement : une poussée sur `main` lance les tests sur GitHub, puis `jaxaj-deployer membres` sur le serveur (voir `infra-dedibox`) : mise à jour du code, dépendances, migrations, retour arrière en cas d'échec. Les migrations de `sql/migrations/` sont appliquées une fois chacune (suivi dans `public.migration_membres`) avec le rôle de l'application ; `01_schema.sql` reste toujours complet et à jour. **Chaque migration doit être rejouable** (`create or replace`, `if not exists`) : la CI les rejoue toutes sur une base neuve, et une qui échoue bloque le déploiement. Plus de détails dans `sql/migrations/README.md`.
+Déploiement : une poussée sur `main` lance les tests sur GitHub, puis `jaxaj-deployer membres` sur le serveur (voir `jaxaj-infra`) : mise à jour du code, dépendances, migrations, retour arrière en cas d'échec. Les migrations de `sql/migrations/` sont appliquées une fois chacune (suivi dans `public.migration_membres`) avec le rôle de l'application ; `01_schema.sql` reste toujours complet et à jour. **Chaque migration doit être rejouable** (`create or replace`, `if not exists`) : la CI les rejoue toutes sur une base neuve, et une qui échoue bloque le déploiement. Plus de détails dans `sql/migrations/README.md`.
 
 La reprise de l'ancienne base est un script ponctuel : `reprise/reprise_free.py <export.sql> <dossier de sortie>`. Sa sortie contient des données personnelles : à écrire hors du dépôt, jamais à versionner.
 
@@ -155,12 +155,12 @@ La reprise de l'ancienne base est un script ponctuel : `reprise/reprise_free.py 
 
 L'outil de gestion du club est fait d'applications séparées qui se parlent par leurs API et leur base PostgreSQL commune (un schéma par application, une seule application écrit dans ses tables).
 
-- `jaxaj-comptes` : comptes de connexion, invitations par e-mail, droits, jetons JWT que toutes les API vérifient.
-- **`jaxaj-membres` (ici)** : schémas `annuaire` et `adhesion`, API sous `/membres/api`.
-- `jaxaj-evenements` : événements, séries, lieux, calendriers ; lit l'arbre et les couleurs des organisations.
-- `jaxaj-caisse` : ouverture et fermeture de caisse, notes à crédit ; lit les chapitres et les deux vues `annuaire.fiche_credit` (nom, fiche complète ou non) et `annuaire.membre_credit` (adhésion en cours de suiveur à full patch, par chapitre), qui n'exposent aucune coordonnée.
-- `jaxaj-gestion` : l'interface (React) de toutes ces applications.
-- `calendrier-annuel` : l'image du calendrier ; `infra-dedibox` : installation et déploiement du serveur.
+- `jaxaj-api-comptes` : comptes de connexion, invitations par e-mail, droits, jetons JWT que toutes les API vérifient.
+- **`jaxaj-api-membres` (ici)** : schémas `annuaire` et `adhesion`, API sous `/membres/api`.
+- `jaxaj-api-evenements` : événements, séries, lieux, calendriers ; lit l'arbre et les couleurs des organisations.
+- `jaxaj-api-caisse` : ouverture et fermeture de caisse, notes à crédit ; lit les chapitres et les deux vues `annuaire.fiche_credit` (nom, fiche complète ou non) et `annuaire.membre_credit` (adhésion en cours de suiveur à full patch, par chapitre), qui n'exposent aucune coordonnée.
+- `jaxaj-web-gestion` : l'interface (React) de toutes ces applications.
+- `jaxaj-calendrier` : l'image du calendrier ; `jaxaj-infra` : installation et déploiement du serveur.
 
 ## Pour aller plus loin
 

@@ -4,7 +4,7 @@ Symfony 7.4 LTS, API Platform 5, Doctrine ORM, PHP 8.4. Les tables sont définie
 
 ## Authentification
 
-L'API vérifie le JWT délivré par l'appli comptes (`jaxaj-comptes`), avec la clé publique de celle-ci (`JWT_PUBLIC_KEY`, par défaut `config/jwt/comptes-public.pem`), sans l'appeler. Elle n'a ni comptes ni mots de passe à elle. En-tête : `Authorization: Bearer <jwt>`.
+L'API vérifie le JWT délivré par l'appli comptes (`jaxaj-api-comptes`), avec la clé publique de celle-ci (`JWT_PUBLIC_KEY`, par défaut `config/jwt/comptes-public.pem`), sans l'appeler. Elle n'a ni comptes ni mots de passe à elle. En-tête : `Authorization: Bearer <jwt>`.
 
 ## Droits
 
