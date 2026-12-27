@@ -1190,16 +1190,30 @@ class ApiMembresTest extends WebTestCase
         self::assertNotFalse($paiement, 'le paiement est enregistré');
         self::assertSame([$bruno, $bruno], [$par('adhesion.paiement', $paiement, 'cree_par'), $par('adhesion.paiement', $paiement, 'modifie_par')]);
 
-        // Réservé à l'administration, et lisible : noms, rôles et dates.
-        $this->lire('/api/personnes/'.$membre.'/tracabilite', $jAlice);
+        // Réservé à l'administration, et lisible : du plus récent au plus ancien, avec qui l'a fait.
+        $this->lire('/api/personnes/'.$membre.'/activite', $jAlice);
         self::assertResponseStatusCodeSame(403);
-        $t = $this->lire('/api/personnes/'.$membre.'/tracabilite', $admin);
-        self::assertSame(['Alice Martin', 'Alice Martin'], [$t['fiche']['creePar']['nom'], $t['fiche']['modifiePar']['nom']]);
-        self::assertSame(['Alice Martin', 'Bruno Durand'], [$t['adhesions'][0]['creePar']['nom'], $t['adhesions'][0]['modifiePar']['nom']]);
-        self::assertSame('JaXaJ MC Béarn', $t['adhesions'][0]['association']);
-        self::assertSame('Bruno Durand', $t['paiements'][0]['creePar']['nom']);
+        $a = $this->lire('/api/personnes/'.$membre.'/activite', $admin);
+        self::assertFalse($a['reste']);
+        $libelles = array_map(fn ($e) => $e['sens'].' | '.$e['libelle'].' | '.($e['autre']['nom'] ?? '-'), $a['evenements']);
+        self::assertContains('sur | Fiche créée | Alice Martin', $libelles);
+        self::assertContains('sur | Adhésion créée : JaXaJ MC Béarn · Full patch | Alice Martin', $libelles);
+        self::assertContains('sur | Adhésion modifiée : JaXaJ MC Béarn · Full patch | Bruno Durand', $libelles);
+        self::assertNotEmpty(array_filter($libelles, fn ($l) => str_starts_with($l, 'sur | Paiement saisi : ') && str_ends_with($l, ' | Bruno Durand')));
+        $dates = array_column($a['evenements'], 'le');
+        $triees = $dates;
+        rsort($triees);
+        self::assertSame($triees, $dates);
+        // Ce que Bruno a fait : la modification de l'adhésion et le paiement, pour Paul Petit.
+        $b = array_values(array_filter($this->lire('/api/personnes/'.$bruno.'/activite', $admin)['evenements'], fn ($e) => $e['sens'] === 'par'));
+        self::assertCount(2, $b);
+        self::assertSame('Paul Petit', $b[0]['autre']['nom']);
+        // Pagination : « reste » dit s'il y a des lignes plus anciennes.
+        $c = $this->lire('/api/personnes/'.$membre.'/activite?limite=2', $admin);
+        self::assertCount(2, $c['evenements']);
+        self::assertTrue($c['reste']);
         // Sans auteur connu : null, jamais une erreur.
-        self::assertNull($this->lire('/api/personnes/'.$alice.'/tracabilite', $admin)['fiche']['creePar']);
+        self::assertNull($this->lire('/api/personnes/'.$alice.'/activite', $admin)['evenements'][0]['autre']);
 
         // Sans utilisateur (ligne de commande, reprise) : pas d'auteur, et une modification garde le dernier auteur connu.
         $base->executeStatement("select set_config('app.utilisateur', '', false)");

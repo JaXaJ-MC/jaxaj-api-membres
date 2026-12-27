@@ -28,7 +28,7 @@ Annuaire, adhésions, cotisations et paiements du MC JaXaJ ; source de données 
 - Changer de niveau ou clore recalcule automatiquement avec `conserver: true` (le réglé reste réglé).
 - Complétude « cotisations (à calculer) » sur le **mois précédent**, pas le mois en cours (sinon tout le monde est incomplet le 1er).
 - Les fiches structure et artiste sont visibles et modifiables par toute capacité, sans adhésion ; seule la fiche de personne en réclame une pour les bureaux limités. L'accueil voit tout le monde mais le détail seulement des fiches créées le jour même.
-- Traçabilité par déclencheurs (écarté : champs posés par chaque contrôleur) ; visible de l'administration seulement.
+- Traçabilité par déclencheurs (écarté : champs posés par chaque contrôleur) ; visible de l'administration seulement. Présentée en flux d'événements (`ActiviteController`, `GET /api/personnes/{id}/activite`), même format que celui de la caisse : l'interface fusionne les flux des applications (décision du 27/12/2026 : chaque application garde sa trace et répond pour elle-même, pas de journal central).
 - Groupes (alliances) ≠ organisations ≠ « dépend de » : un groupe sert de filtre (ex. Clubs Jokers) et n'organise rien.
 - Fusion de doublons : définitive, refusée si elle crée un conflit (voir `docs/regles-metier.md`) ; la fiche absorbée ne doit pas avoir de compte.
 - Pas de reprise des paiements de l'ancienne base au vrai montant : l'ancienne base n'en notait aucun, les paiements « Reprise de la base Free » sont **fictifs** et ont été corrigés en production.
