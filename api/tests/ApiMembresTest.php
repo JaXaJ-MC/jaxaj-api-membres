@@ -692,6 +692,10 @@ class ApiMembresTest extends WebTestCase
         $groupe = $groupeDe($a);
         self::assertEqualsCanonicalizing([$a, $b, $c], array_column($groupe['fiches'], 'id'));
         self::assertEqualsCanonicalizing(['nom', 'email'], $groupe['raisons']);
+        $avant = $this->lire('/api/doublons/nombre', $admin)['nombre'];
+        self::assertSame(count($this->lire('/api/doublons', $admin)), $avant, 'la pastille compte les groupes de la liste');
+        $this->lire('/api/doublons/nombre', $this->jeton(['membres:gestion']));
+        self::assertResponseStatusCodeSame(403);
         $this->lire('/api/doublons', $this->jeton(['membres:gestion']));
         self::assertResponseStatusCodeSame(403);
 

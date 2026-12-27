@@ -22,6 +22,24 @@ final class Doublons
     /** @return list<array{raisons: list<string>, fiches: list<array>}> */
     public function groupes(): array
     {
+        $resultat = [];
+        foreach ($this->ensembles() as $e) {
+            $resultat[] = ['raisons' => $e['raisons'], 'fiches' => $this->resumes($e['ids'])];
+        }
+        usort($resultat, fn ($x, $y) => strcmp($x['fiches'][0]['nom'], $y['fiches'][0]['nom']));
+
+        return $resultat;
+    }
+
+    /** Le nombre de groupes de doublons : de quoi afficher une pastille sans charger les fiches. */
+    public function nombre(): int
+    {
+        return count($this->ensembles());
+    }
+
+    /** @return list<array{raisons: list<string>, ids: list<string>}> */
+    private function ensembles(): array
+    {
         $paires = $this->base->fetchAllAssociative(<<<'SQL'
             with p as (
               select id, annuaire.normaliser(nom) as nn, annuaire.normaliser(coalesce(prenom, '')) as np, date_naissance as dn
@@ -66,9 +84,8 @@ final class Doublons
 
         $resultat = [];
         foreach ($groupes as $r => $ids) {
-            $resultat[] = ['raisons' => array_keys($raisons[$r] ?? []), 'fiches' => $this->resumes($ids)];
+            $resultat[] = ['raisons' => array_keys($raisons[$r] ?? []), 'ids' => $ids];
         }
-        usort($resultat, fn ($x, $y) => strcmp($x['fiches'][0]['nom'], $y['fiches'][0]['nom']));
 
         return $resultat;
     }

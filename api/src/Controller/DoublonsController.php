@@ -13,6 +13,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Fiches en double (administration) :
  *   GET  /api/doublons                         groupes de fiches qui se ressemblent
+ *   GET  /api/doublons/nombre                  { nombre } : combien de groupes (la pastille du menu)
  *   POST /api/doublons/ecarter   { ids }       ce ne sont pas des doublons
  *   POST /api/personnes/{id}/fusion { absorber }  fusionne une fiche dans celle-ci
  */
@@ -27,6 +28,14 @@ final class DoublonsController extends AbstractController
 
         return $this->json(array_map(fn ($g) => array_merge($g, ['fiches' => array_map(
             fn ($f) => array_merge($f, ['associations' => json_decode($f['associations'], true)]), $g['fiches'])]), $this->doublons->groupes()));
+    }
+
+    #[Route('/api/doublons/nombre', methods: ['GET'])]
+    public function nombre(): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(DroitsMembres::ADMIN);
+
+        return $this->json(['nombre' => $this->doublons->nombre()]);
     }
 
     #[Route('/api/doublons/ecarter', methods: ['POST'])]
