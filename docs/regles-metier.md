@@ -127,7 +127,7 @@ Un lien (`annuaire.lien_famille`) dit qu'une personne est **de la famille d'un m
 
 ## Doublons et fusion
 
-`GET /api/doublons` (administration, service `Doublons`) regroupe les fiches qui se ressemblent : même nom et même prénom, sans accents ni majuscules, sans dates de naissance contradictoires ; ou même e-mail ; ou même téléphone, quelle que soit la façon de l'écrire. Les ressemblances s'enchaînent en groupes. `POST /api/doublons/ecarter` déclare que des fiches ne sont pas des doublons (`annuaire.non_doublon`) : elles ne sont plus proposées ensemble, même après une fusion.
+`GET /api/doublons` (administration, service `Doublons`) regroupe les fiches qui se ressemblent : même nom et même prénom, sans accents ni majuscules, sans dates de naissance contradictoires ; ou même e-mail ; ou même téléphone, quelle que soit la façon de l'écrire. Les ressemblances s'enchaînent en groupes. `GET /api/doublons/nombre` (administration) ne donne que le nombre de groupes (`{nombre}`), sans la liste : l'interface s'en sert pour la pastille du menu « Doublons ». `POST /api/doublons/ecarter` déclare que des fiches ne sont pas des doublons (`annuaire.non_doublon`) : elles ne sont plus proposées ensemble, même après une fusion.
 
 **Fusionner** (`POST /api/personnes/{id}/fusion`, `{"absorber": uuid}`) garde la fiche `{id}` et y verse l'autre, qui est supprimée, dans une transaction :
 

@@ -14,7 +14,7 @@ Annuaire, adhésions, cotisations et paiements du MC JaXaJ ; source de données 
 - Organisations = associations JaXaJ (mère, chapitres, Productions) et clubs : elles n'ont **pas de fiche personne**. Fiches `personne.type` = `personne | artiste | structure`. L'arbre « dépend de » traverse les deux tables (`annuaire.parent_de`, déclencheurs sans boucle).
 - Services (`api/src/Service`) : `EtatDuMois` (adhésion principale et état du mois pour `/api/liste`), `CalculCotisations` (calcul rejouable, option `conserver`), `Completude` (fragment SQL `LATERALE`), `Doublons`, `Arbre`. Sécurité : `Security/DroitsMembres` (voters), `Security/Visibilite` (décision pour une fiche) et `Extension/FiltreVisibilite` (filtre des listes) **doivent rester d'accord** ; `Security/Utilisateur` reconstruit l'utilisateur depuis le jeton (`CAPACITES = inscription, historique, tresorerie`, `gestion` les vaut toutes).
 - Traçabilité : `EventListener/AuteurDeLaRequete` pose `set_config('app.utilisateur', …)` à chaque requête ; les déclencheurs `annuaire.maj_auteur` renseignent `cree_par`/`modifie_par`. Ne pas la refaire dans les contrôleurs.
-- Contrôleurs sur mesure : `PaiementMois` (`/api/personnes/{id}/paiement-mois`), `Cotisations` (calcul), `ChangementNiveau`, `Completude`, `Doublons` (fusion), `Famille`, `LienMembre`, `Groupes`, `Structures`, `Couleurs`, `OrganisationDependDe`, `Tracabilite`, `Acces`, `Homonymes`, `Liste`.
+- Contrôleurs sur mesure : `PaiementMois` (`/api/personnes/{id}/paiement-mois`), `Cotisations` (calcul), `ChangementNiveau`, `Completude`, `Doublons` (fusion, liste, `GET /api/doublons/nombre` pour la pastille de l'interface), `Famille`, `LienMembre`, `Groupes`, `Structures`, `Couleurs`, `OrganisationDependDe`, `Tracabilite`, `Acces`, `Homonymes`, `Liste`.
 
 ## Décisions prises avec l'utilisateur (ne pas remettre en cause sans lui)
 
@@ -44,9 +44,9 @@ Annuaire, adhésions, cotisations et paiements du MC JaXaJ ; source de données 
 
 ## Commandes
 
-- Base locale : `jaxaj_dev`, port 54329, rôle `test`. API : `cd api && APP_ENV=dev php -S 127.0.0.1:8001 -t public` avec `DATABASE_URL="postgresql://test@127.0.0.1:54329/jaxaj_dev?serverVersion=15&charset=utf8"` (comptes 8000, événements 8002, caisse 8003). L'interface (`../jaxaj-web-gestion`) demande Node 24 (`~/.nvm/versions/node/v24.22.3/bin` en tête du PATH) et relaie `/membres/api` vers 8001.
+- Base locale : `jaxaj_dev`, port 5432, rôle `test`. API : `cd api && APP_ENV=dev php -S 127.0.0.1:8001 -t public` avec `DATABASE_URL="postgresql://test@127.0.0.1:5432/jaxaj_dev?serverVersion=15&charset=utf8"` (comptes 8000, événements 8002, caisse 8003). L'interface (`../jaxaj-web-gestion`) demande Node 24 (`~/.nvm/versions/node/v24.22.3/bin` en tête du PATH) et relaie `/membres/api` vers 8001.
 - Compte de test local : `essai@jaxaj.local` (mot de passe : voir la mémoire de l’utilisateur et le CLAUDE.md privé de `jaxaj-infra`, jamais dans un dépôt public) (droits comptes, membres et événements admin, caisse admin). Quand on ouvre une page localhost dans son navigateur, donner aussi le compte et le mot de passe.
-- Tests : `cd api && PGHOST=127.0.0.1 PGPORT=54329 PGUSER=test bin/preparer-tests && php bin/phpunit` (en CI : port 5432, utilisateur `postgres`). Dernier passage : 31 tests, 394 assertions.
+- Tests : `cd api && PGHOST=127.0.0.1 PGPORT=5432 PGUSER=test bin/preparer-tests && php bin/phpunit` (en CI : port 5432, utilisateur `postgres`). Dernier passage : 31 tests, 394 assertions.
 - Reprise Free : `reprise/reprise_free.py <export.sql> <dossier de sortie>`, sortie hors du dépôt (données personnelles).
 
 ## Production sans sudo
